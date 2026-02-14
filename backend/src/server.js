@@ -5,6 +5,8 @@ import dotenv from 'dotenv';
 import { initDB } from './config/db.js';
 import notesRoutes from './routes/notes.routes.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 // Load environment variables
 dotenv.config();
@@ -22,7 +24,7 @@ initDB();
 app.use(helmet());
 app.use(cors({
   origin: allowedOrigins,
-  methods: ['GET','POST','PUT','DELETE','OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
@@ -47,6 +49,19 @@ app.get('/health', (req, res) => {
 
 // API Routes
 app.use('/api/notes', notesRoutes);
+
+// Serve static files from the React frontend app
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const frontendPath = path.join(__dirname, '../../frontend/dist');
+app.use(express.static(frontendPath));
+
+// Anything that doesn't match the above, send back index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(frontendPath, 'index.html'));
+});
 
 // 404 Handler
 app.use(notFoundHandler);
